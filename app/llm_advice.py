@@ -139,3 +139,68 @@ def get_advice(material: str, confidence: float, location: str | None = None) ->
     except Exception as exc:  # Ollama not running, model missing, bad JSON, timeout...
         print(f"[llm_advice] {PROVIDER} failed ({exc!r}); using template advice")
         return {**_template_advice(material, confidence), "source": "template"}
+
+
+# ----------------------------------------------------------------------------------------
+# Follow-up chat: the user can ask questions about the item after the analysis
+# ----------------------------------------------------------------------------------------
+CHAT_SYSTEM_PROMPT = """You are a friendly waste-sorting assistant answering follow-up questions about one item.
+
+Context from the app's image classifier (it can be wrong, and you cannot see the photo):
+- material: {material}
+- category: {category}
+- classifier confidence: {confidence:.0%}
+
+Rules:
+- Only answer questions about waste, recycling, reuse, cleaning or safe disposal. If the question is about something else, politely say you can only help with waste and recycling.
+- Keep answers short: at most 4 sentences, in plain language.
+- Give general guidance only. Never claim to know the user's exact local rules; suggest checking local guidelines when rules matter.
+- If the user says the item is something other than the classifier's label, trust the user and answer for what they describe.
+- For batteries, electronics, chemicals or sharp items, mention safe handling or special collection.
+- If the confidence is below 70%, mention once that the identification may be wrong."""
+
+CHAT_UNAVAILABLE = ("I can't reach the language model right now, so I can't answer follow-up questions. "
+                    "The advice above still applies, and your local recycling guidelines have the details.")
+
+
+def _chat_ollama(system: str, messages: list) -> str:
+    resp = requests.post(
+        f"{OLLAMA_URL}/api/chat",
+        json={
+            "model": OLLAMA_MODEL,
+            "messages": [{"role": "system", "content": system}] + messages,
+            "stream": False,
+            "keep_alive": "30m",
+            "options": {"temperature": 0.4, "num_predict": 250},
+        },
+        timeout=120,
+    )
+    resp.raise_for_status()
+    return resp.json()["message"]["content"]
+
+
+def _chat_anthropic(system: str, messages: list) -> str:
+    import anthropic  # optional and paid: only imported if LLM_PROVIDER=anthropic
+
+    response = anthropic.Anthropic().messages.create(
+        model=ANTHROPIC_MODEL, max_tokens=400, system=system, messages=messages)
+    return "".join(b.text for b in response.content if b.type == "text")
+
+
+def chat_reply(material: str, confidence: float, history: list, question: str) -> dict:
+    """Answer a follow-up question. history is a list of {"role": "user"|"assistant", "content": str}."""
+    if PROVIDER == "template":
+        return {"answer": CHAT_UNAVAILABLE, "source": "template"}
+    system = CHAT_SYSTEM_PROMPT.format(material=material, category=to_category(material), confidence=confidence)
+    messages = [{"role": m["role"], "content": m["content"]}
+                for m in history[-6:] if m.get("role") in ("user", "assistant")]
+    messages.append({"role": "user", "content": question})
+    try:
+        text = (_chat_anthropic(system, messages) if PROVIDER == "anthropic"
+                else _chat_ollama(system, messages)).strip()
+        if not text:
+            raise ValueError("empty reply")
+        return {"answer": text, "source": PROVIDER}
+    except Exception as exc:
+        print(f"[llm_advice] chat with {PROVIDER} failed ({exc!r})")
+        return {"answer": CHAT_UNAVAILABLE, "source": "template"}
