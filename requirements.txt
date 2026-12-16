@@ -1,0 +1,19 @@
+# Deep learning / training (Colab already has torch and torchvision preinstalled)
+torch
+torchvision
+numpy
+pillow
+scikit-learn
+pandas
+matplotlib
+
+# API and demo
+fastapi
+uvicorn[standard]
+python-multipart
+streamlit
+requests
+
+# LLM advice: Ollama is called over HTTP using requests (above).
+# Only needed if you set LLM_PROVIDER=anthropic (paid):
+# anthropic
