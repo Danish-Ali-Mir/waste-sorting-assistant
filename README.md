@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Waste Sorting Assistant
 
 Photo -> MobileNetV2 classifier (six TrashNet classes) -> recyclable vs general-trash decision -> LLM advice -> FastAPI + Streamlit.
@@ -46,3 +47,7 @@ Below the confidence threshold it returns no detailed advice, but still gives it
 
 ## Config (environment variables)
 `CONFIDENCE_THRESHOLD` (0.60), `LLM_PROVIDER` (ollama | template | anthropic), `OLLAMA_MODEL` (llama3.2), `OLLAMA_URL` (http://localhost:11434), `MODEL_WEIGHTS` (weights/best_model.pt), `DATA_DIR` (data/trashnet)
+=======
+# waste-sorting-assistant
+Photo-based waste sorting assistant. A MobileNetV2 classifier trained on TrashNet predicts the material and whether the item is recyclable or general trash, then a local LLM (Ollama) gives disposal and reuse advice. Built with FastAPI and Streamlit.
+>>>>>>> 54b9d484f2d2d607e8f44fb97536bf1b85c8abf1
