@@ -22,6 +22,7 @@ from torch.utils.data import DataLoader, Subset
 from torchvision import datasets
 
 from app.labels import CLASSES, GENERAL_TRASH_CLASS, RECYCLABLE_CLASSES
+from app.baseline import build_baseline
 from app.model import build_model
 from data import DATA_DIR, EVAL_TF, build_splits
 
@@ -111,7 +112,7 @@ def main():
     rows = []
     for path in files:
         run = os.path.splitext(os.path.basename(path))[0]
-        model = build_model()
+        model = build_baseline() if run.startswith("baseline") else build_model()
         model.load_state_dict(torch.load(path, map_location=device))
         model.to(device).eval()
         y_true, probs = collect(model, loader, remap, device)

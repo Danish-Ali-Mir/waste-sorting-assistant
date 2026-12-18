@@ -134,14 +134,15 @@ def feedback_section(data):
 
 
 def results_tab():
-    st.subheader("Class-imbalance comparison on the TrashNet test set")
+    st.subheader("Model comparison on the TrashNet test set")
     try:
         summary = pd.read_csv("results/summary_test.csv", header=[0, 1], index_col=0)
-        summary = summary[summary.index.isin(["none", "weights", "oversample"])]
+        order = [r for r in ["baseline", "none", "weights", "oversample"] if r in summary.index]
+        summary = summary.loc[order]
         cols = ["accuracy", "macro_f1", "trash_precision", "trash_recall", "trash_f1", "binary_accuracy"]
         table = summary.xs("mean", axis=1, level=1)[cols].astype(float).round(3)
         st.dataframe(table)
-        st.caption("Mean over 3 seeds. Only 20 trash images are in the test set, so differences of a few "
+        st.caption("baseline = small CNN from scratch; the others are MobileNetV2 with different imbalance strategies. Mean over 3 seeds. Only 20 trash images are in the test set, so differences of a few "
                    "points are within noise. A model that always answers 'recyclable' scores 0.947 binary accuracy.")
     except Exception:
         st.info("No results found. Run `python evaluate.py --split test` first (needs results/summary_test.csv).")
